@@ -3,7 +3,7 @@ import { db, currentSession } from '../../../lib/customer';
 import {lockOrder,allocate} from '../../../lib/inventory';
 import { quote, address } from '../../../lib/checkout';
 import { ownedOrder, paymentEntity, recordPayment } from '../../../lib/payments';
-import { testKey, createRazorpayTestOrder, verifyCheckoutSignature, fetchTestPayment } from '../../../src/lib/razorpay';
+import { requireRazorpay, createRazorpayOrder, verifyCheckoutSignature, fetchRazorpayPayment } from '../../../src/lib/razorpay';
 
 export async function begin(cart: unknown, key: string, form: FormData) {
   const session = await currentSession();
@@ -11,7 +11,7 @@ export async function begin(cart: unknown, key: string, form: FormData) {
   if (typeof key !== 'string' || !/^[a-f0-9-]{36}$/.test(key)) throw Error('Invalid checkout.');
 
   const shipping = address(form);
-  const publicKey = testKey();
+  const { publicKey } = requireRazorpay();
   const customerId = session.customerId;
   return db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${customerId + key}, 0))`;
@@ -39,7 +39,7 @@ export async function begin(cart: unknown, key: string, form: FormData) {
     }
     let gateway = order.razorpayOrderId;
     if (!gateway) {
-      gateway = (await createRazorpayTestOrder(order.totalPaise,order.id)).orderId;
+      gateway = await createRazorpayOrder(order.totalPaise,order.id);
       await tx.order.update({where:{id:order.id},data:{razorpayOrderId:gateway}});
     }
     return {id:order.id, finished:order.status !== 'PENDING_PAYMENT', gateway, publicKey, total:order.totalPaise};
@@ -50,10 +50,9 @@ export async function confirm(id: string, paymentId: string, signature: string) 
   const session = await currentSession();
   if (!session || typeof id !== 'string' || id.length > 80 || typeof paymentId !== 'string' ||
     !/^pay_[A-Za-z0-9]{1,80}$/.test(paymentId) || typeof signature !== 'string') return false;
-  testKey();
   const order = await ownedOrder(id,session.customerId);
   if (!order?.razorpayOrderId || !verifyCheckoutSignature(order.razorpayOrderId,paymentId,signature)) return false;
-  const p = paymentEntity(await fetchTestPayment(paymentId));
+  const p = paymentEntity(await fetchRazorpayPayment(paymentId));
   if (!p || p.orderId !== order.razorpayOrderId || p.id !== paymentId || !p.captured || p.status !== 'captured' || p.amount !== order.totalPaise) return false;
   await db.$transaction(tx => recordPayment(tx,p));
   return true;
@@ -62,11 +61,12 @@ export async function confirm(id: string, paymentId: string, signature: string) 
 export async function resume(id:string){
   const session=await currentSession();
   if(!session||typeof id!=='string'||id.length>80)throw Error('Invalid order.');
+  const { publicKey } = requireRazorpay();
   return db.$transaction(async tx=>{
     const owned=await tx.order.findFirstOrThrow({where:{id,customerId:session.customerId},select:{id:true}});
     await lockOrder(tx,owned.id);
     const order=await tx.order.findUniqueOrThrow({where:{id}});
     if(order.status==='PENDING_PAYMENT'&&!await allocate(tx,id))throw Error('Stock unavailable.');
-    return {id,finished:order.status!=='PENDING_PAYMENT',gateway:order.razorpayOrderId??'',publicKey:testKey(),total:order.totalPaise};
+    return {id,finished:order.status!=='PENDING_PAYMENT',gateway:order.razorpayOrderId??'',publicKey,total:order.totalPaise};
   });
 }

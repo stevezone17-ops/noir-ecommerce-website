@@ -12,6 +12,28 @@ with sync_playwright() as pw:
     expect(p.get_by_text('The collection is temporarily unavailable.')).to_have_count(0)
     expect(p.locator('.campaign-copy h1')).to_be_visible()
     expect(p.locator('.tiles').first).to_be_visible()
+    for edit, included, excluded in [
+        ('Men', 'Essential Linen Shirt', 'Leather Crossbody Bag'),
+        ('Women', 'Leather Crossbody Bag', 'Essential Linen Shirt'),
+    ]:
+        p.goto(base+'/?edit='+edit+'#shop')
+        catalog=p.locator('#shop')
+        search=catalog.get_by_label('Search',exact=True)
+        for name, count in [(included, 1), ('Relaxed Cotton Tee', 1), (excluded, 0)]:
+            search.fill(name)
+            expect(catalog.locator('.tile')).to_have_count(count)
+            if count:
+                expect(catalog.get_by_role('heading',name=name,exact=True)).to_be_visible()
+        expect(p.locator('.campaign')).to_have_count(0)
+    p.goto(base+'/?edit=Accessories#shop')
+    catalog=p.locator('#shop')
+    expect(catalog.get_by_role('heading',name='Accessories',exact=True)).to_be_visible()
+    expect(catalog.get_by_label('Category')).to_have_count(0)
+    search=catalog.get_by_label('Search',exact=True)
+    search.fill('Leather Crossbody Bag')
+    expect(catalog.locator('.tile')).to_have_count(1)
+    search.fill('Essential Linen Shirt')
+    expect(catalog.locator('.tile')).to_have_count(0)
     p.goto(base+'/?edit=New#shop')
     catalog=p.locator('#shop')
     search=catalog.get_by_label('Search',exact=True)

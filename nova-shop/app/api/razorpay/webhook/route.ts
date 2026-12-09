@@ -1,9 +1,9 @@
 import { db } from '../../../../lib/customer';
 import { paymentEntity, recordPayment } from '../../../../lib/payments';
-import { testKey, verifyWebhookSignature } from '../../../../src/lib/razorpay';
+import { razorpayConfig, verifyWebhookSignature } from '../../../../src/lib/razorpay';
 
 export async function POST(request: Request) {
-  testKey();
+  if (!razorpayConfig()) return new Response(null,{status:503});
   const reader = request.body?.getReader();
   if (!reader) return new Response(null,{status:400});
   const chunks: Uint8Array[] = [];

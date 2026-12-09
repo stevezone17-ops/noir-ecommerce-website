@@ -27,7 +27,7 @@ Open http://localhost:3000. Run `npm run build` and `npm test` to compile and ty
 
 ## Important
 
-Customer accounts persist in PostgreSQL. Checkout supports Razorpay test payments (see [Phase 3](PHASE3.md)); newsletter opt-ins persist in PostgreSQL. Products, variants and available stock are stored in PostgreSQL. See [Store administration](ADMIN.md) for operator setup and manual fulfillment. Original catalog photos are served locally as WebP images. Wishlist and bag selections stay in the current browser. Razorpay is restricted to test mode.
+Customer accounts, newsletter opt-ins, products, variants and available stock persist in PostgreSQL. Checkout supports INR payments through Razorpay and defaults to test mode. See the [checkout launch guide](PHASE3.md#launch-for-real-sales) to configure live payments and [store administration](ADMIN.md) for operator setup and manual fulfillment. Original catalog photos are served locally as WebP images. Wishlist and bag selections stay in the current browser.
 
 ## Storefront deployment
 
