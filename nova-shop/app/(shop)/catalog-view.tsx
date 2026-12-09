@@ -10,9 +10,7 @@ export default function CatalogView({
 }) {
   const { products, saved } = useShop(),
     [term, setTerm] = useState(""),
-    [category, setCategory] = useState(
-      edit === "Accessories" ? "Accessories" : "",
-    ),
+    [category, setCategory] = useState(""),
     [size, setSize] = useState(""),
     [color, setColor] = useState(""),
     [low, setLow] = useState(""),
@@ -22,6 +20,7 @@ export default function CatalogView({
   const base = products.filter(
     (p) =>
       (edit !== "Wishlist" || saved.includes(p.id)) &&
+      (edit !== "Accessories" || p.category === "Accessories") &&
       (!["Men", "Women"].includes(edit) ||
         ((p.audience === "Unisex" || p.audience === edit) &&
           p.category !== "Lifestyle")),
@@ -75,7 +74,9 @@ export default function CatalogView({
               ? edit + "’s collection"
               : edit === "New"
                 ? "New arrivals"
-                : "The collection"}
+                : edit === "Accessories"
+                  ? "Accessories"
+                  : "The collection"}
         </h2>
         <small role="status">{filtered.length} pieces</small>
       </div>
@@ -102,12 +103,13 @@ export default function CatalogView({
               <option key={p.id} value={p.name} />
             ))}
         </datalist>
-        {choices(
-          "Category",
-          base.map((p) => p.category),
-          category,
-          setCategory,
-        )}
+        {edit !== "Accessories" &&
+          choices(
+            "Category",
+            base.map((p) => p.category),
+            category,
+            setCategory,
+          )}
         {choices(
           "Size",
           base.flatMap((p) => p.variants.map((v) => v.size)),
