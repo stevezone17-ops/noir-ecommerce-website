@@ -10,7 +10,7 @@ const fields = [
   ['city','City','address-level2'],['state','State or union territory','address-level1'],['postalCode','PIN code','postal-code']
 ] as const;
 
-export default function Checkout({customer,products}:{products:CatalogRow[];customer:{id:string;name:string;email:string}}) {
+export default function Checkout({customer,products,testMode}:{products:CatalogRow[];customer:{id:string;name:string;email:string};testMode:boolean}) {
   const [cart,setCart] = useState<Record<string,number>>({});
   const [ready,setReady] = useState(false);
   const payment = usePayment();
@@ -43,7 +43,7 @@ export default function Checkout({customer,products}:{products:CatalogRow[];cust
       pattern={key==='shippingPhone'?'(\\+91)?[6-9][0-9]{9}':key==='postalCode'?'[1-9][0-9]{5}':undefined}
       maxLength={key==='shippingPhone'?13:key==='postalCode'?6:key==='shippingEmail'?254:key==='addressLine1'?300:100}/></label>)}
     <label>Country<select name="country"><option value="IN">India</option></select></label>
-    <button disabled={payment.busy}>{payment.busy?'Opening checkout…':'Pay '+money(summary.totalPaise)+' in test mode'}</button>
+    <button disabled={payment.busy}>{payment.busy?'Opening checkout…':'Pay '+money(summary.totalPaise)+(testMode?' in test mode':'')}</button>
     <p role="status">{payment.message}</p></form></section>
     <aside><h2>Order summary</h2>{summary.items.map(i=><p className="line" key={i.productId}><span>{i.title} × {i.quantity}</span><strong>{money(i.lineTotalPaise)}</strong></p>)}
     <p className="line">Subtotal <span>{money(summary.subtotalPaise)}</span></p><p className="line">Shipping <span>{money(summary.shippingPaise)}</span></p>

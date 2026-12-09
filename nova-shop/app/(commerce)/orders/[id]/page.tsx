@@ -2,6 +2,7 @@ import {lockOrder,release} from '../../../../lib/inventory';
 import {notFound,redirect} from 'next/navigation';
 import {currentSession,db} from '../../../../lib/customer';
 import {labels,money} from '../../../../lib/checkout';
+import {razorpayConfig} from '../../../../src/lib/razorpay';
 import Controls from './controls';
 
 async function cancel(id:string) {
@@ -27,7 +28,7 @@ export default async function Details({params}:{params:Promise<{id:string}>}) {
   if (!o) notFound();
   const history=await db.audit.findMany({where:{target:o.id,action:{in:['Fulfillment','Order cancelled']}},orderBy:{id:'asc'},select:{createdAt:true,action:true,detail:true}});
   const pending = o.status==='PENDING_PAYMENT';
-  const publicKey = process.env.RAZORPAY_KEY_ID;
+  const payments = razorpayConfig();
   return <><a href="/orders">← Order history</a><h1>{o.status==='PAID'?'Order confirmed':'Order details'}</h1><p>NOIR-{o.id}</p>
     <p>{labels[o.status]} · {o.status==='REFUNDED'?'Refunded':o.razorpayPaymentId?'Paid':o.paymentEvents.length?'Payment failed':'Unpaid'}</p>
     <div className="checkout-grid"><section><h2>Items</h2>{o.items.map(i=><p className="line" key={i.id}><span>{i.title} × {i.quantity} at {money(i.unitPricePaise)}</span><strong>{money(i.lineTotalPaise)}</strong></p>)}
@@ -37,6 +38,6 @@ export default async function Details({params}:{params:Promise<{id:string}>}) {
     {o.items.some(item=>item.supplierTracking)&&<section><h2>Package tracking</h2><ul>
       {o.items.filter(item=>item.supplierTracking).map(item=><li key={item.id}>{item.title} · {item.supplierTracking}</li>)}
     </ul></section>}
-    <Controls settled={!!o.razorpayPaymentId} cancelled={o.status==='CANCELLED'} order={{id:o.id,gateway:o.razorpayOrderId || '',total:o.totalPaise,publicKey:publicKey?.startsWith('rzp_test_')?publicKey:'',finished:!pending}}/>
+    <Controls id={o.id} canResume={pending && !!o.razorpayOrderId && !!payments} testMode={payments?.mode==='test'} settled={!!o.razorpayPaymentId} cancelled={o.status==='CANCELLED'}/>
     {pending && <><p>If you just paid, refresh this page to check confirmation.</p><form action={cancel.bind(null,id)}><button className="secondary">Cancel unpaid order</button></form></>}</>;
 }

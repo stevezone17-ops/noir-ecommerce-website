@@ -27,7 +27,7 @@ export function usePayment() {
         },
         modal:{ondismiss:()=>location.assign(details)}
       }).open();
-    } catch {setMessage('Unable to open test checkout. Check your bag and shipping details, then try again.');setBusy(false);}
+    } catch {setMessage('Unable to open checkout. Check your bag and shipping details, then try again.');setBusy(false);}
   }
   return {busy,message,pay,script};
 }
