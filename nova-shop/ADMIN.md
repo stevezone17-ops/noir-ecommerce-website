@@ -6,7 +6,7 @@ Migration preserves product IDs 1–8. Enter actual available quantities before 
 
 Disable “Available in catalog” to archive a product. Upload JPEG, PNG or WebP images up to 800 KB; the server decodes and re-encodes them. A supplier assignment and cost apply to new purchases and are snapshotted with the item. Supplier requests and shipment tracking are recorded manually. No customer details are sent to suppliers.
 
-The overview flags variants with five available units or fewer. Revenue includes shipping on verified non-refunded test orders. Product margin uses recorded purchase-time costs. Historical orders without known supplier costs remain outside the margin estimate.
+The overview flags variants with five available units or fewer. Revenue includes shipping on verified non-refunded orders recorded in the current database. Product margin uses recorded purchase-time costs. Historical orders without known supplier costs remain outside the margin estimate.
 
 ## Regression checks
 
